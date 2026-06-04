@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Stock Predictor - Indian Market</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #0f1923;
+      color: #e0e0e0;
+      min-height: 100vh;
+    }
+    .header {
+      background: linear-gradient(135deg, #1a2a3a, #0f1923);
+      border-bottom: 1px solid #2a3a4a;
+      padding: 20px;
+      text-align: center;
+    }
+    .header h1 {
+      font-size: 1.8rem;
+      color: #fff;
+      margin-bottom: 5px;
+    }
+    .header .subtitle {
+      color: #8a9ab0;
+      font-size: 0.9rem;
+    }
+    .disclaimer {
+      background: #2a1a1a;
+      border: 1px solid #4a2a2a;
+      color: #ff9999;
+      padding: 10px 20px;
+      text-align: center;
+      font-size: 0.8rem;
+    }
+    .status-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 20px;
+      background: #1a2530;
+      border-bottom: 1px solid #2a3a4a;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .status-bar .market-status {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .status-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: #666;
+    }
+    .status-dot.open { background: #00c853; animation: pulse 2s infinite; }
+    .status-dot.closed { background: #ff5252; }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+    .last-updated { color: #8a9ab0; font-size: 0.8rem; }
+
+    .legend {
+      display: flex;
+      gap: 15px;
+      padding: 12px 20px;
+      background: #1a2530;
+      border-bottom: 1px solid #2a3a4a;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.75rem;
+      color: #8a9ab0;
+    }
+    .legend-badge {
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 0.7rem;
+      font-weight: 600;
+    }
+
+    .container { max-width: 1200px; margin: 0 auto; padding: 20px; }
+
+    .loading {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 80px 20px;
+      gap: 15px;
+    }
+    .spinner {
+      width: 40px; height: 40px;
+      border: 3px solid #2a3a4a;
+      border-top-color: #4a9eff;
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      gap: 16px;
+    }
+    .card {
+      background: #1a2530;
+      border: 1px solid #2a3a4a;
+      border-radius: 12px;
+      padding: 18px;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+    .card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 25px rgba(0,0,0,0.3);
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 12px;
+    }
+    .stock-info h3 {
+      font-size: 1rem;
+      color: #fff;
+    }
+    .stock-info .symbol {
+      font-size: 0.8rem;
+      color: #8a9ab0;
+    }
+    .badge {
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+    .badge.strong-buy { background: #00c853; color: #000; }
+    .badge.buy { background: #69f0ae; color: #000; }
+    .badge.neutral { background: #546e7a; color: #fff; }
+    .badge.sell { background: #ff5252; color: #fff; }
+    .badge.strong-sell { background: #d50000; color: #fff; }
+
+    .price-row {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .price {
+      font-size: 1.3rem;
+      font-weight: 700;
+      color: #fff;
+    }
+    .change { font-size: 0.85rem; font-weight: 600; }
+    .change.up { color: #69f0ae; }
+    .change.down { color: #ff5252; }
+
+    .indicators {
+      border-top: 1px solid #2a3a4a;
+      padding-top: 12px;
+    }
+    .indicator-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 4px 0;
+      font-size: 0.8rem;
+    }
+    .indicator-name { color: #8a9ab0; }
+    .indicator-signal { font-weight: 500; }
+    .indicator-signal.up { color: #69f0ae; }
+    .indicator-signal.down { color: #ff5252; }
+    .indicator-signal.neutral { color: #8a9ab0; }
+
+    .error-msg {
+      text-align: center;
+      padding: 40px;
+      color: #ff5252;
+    }
+
+    .confidence {
+      font-size: 0.7rem;
+      color: #8a9ab0;
+      margin-top: 4px;
+    }
+
+    @media (max-width: 600px) {
+      .header h1 { font-size: 1.4rem; }
+      .grid { grid-template-columns: 1fr; }
+      .container { padding: 12px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>Indian Stock Predictor</h1>
+    <p class="subtitle">Technical Analysis Signals for Nifty 50 Stocks</p>
+  </div>
+  <div class="disclaimer">
+    This is NOT financial advice. Predictions are based on technical indicators only and should not be used as the sole basis for trading decisions. Always do your own research.
+  </div>
+  <div class="status-bar">
+    <div class="market-status">
+      <div class="status-dot" id="statusDot"></div>
+      <span id="marketStatus">Loading...</span>
+    </div>
+    <span class="last-updated" id="lastUpdated"></span>
+  </div>
+  <div class="legend">
+    <div class="legend-item"><span class="legend-badge badge strong-buy">Strong Buy</span> Score 3+</div>
+    <div class="legend-item"><span class="legend-badge badge buy">Buy</span> Score 1.5+</div>
+    <div class="legend-item"><span class="legend-badge badge neutral">Neutral</span> Score -1.5 to 1.5</div>
+    <div class="legend-item"><span class="legend-badge badge sell">Sell</span> Score -1.5 or less</div>
+    <div class="legend-item"><span class="legend-badge badge strong-sell">Strong Sell</span> Score -3 or less</div>
+  </div>
+  <div class="container">
+    <div id="content">
+      <div class="loading">
+        <div class="spinner"></div>
+        <p>Analyzing 20 stocks... This may take a moment.</p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    async function fetchPredictions() {
+      try {
+        const res = await fetch('/api/predictions');
+        if (!res.ok) throw new Error('Server error');
+        const data = await res.json();
+        renderPredictions(data);
+      } catch (err) {
+        document.getElementById('content').innerHTML =
+          '<div class="error-msg"><p>Failed to load predictions. Please refresh the page.</p><p>' + err.message + '</p></div>';
+      }
+    }
+
+    function renderPredictions(data) {
+      const dot = document.getElementById('statusDot');
+      const status = document.getElementById('marketStatus');
+      const updated = document.getElementById('lastUpdated');
+
+      if (data.marketStatus === 'Open') {
+        dot.className = 'status-dot open';
+        status.textContent = 'Market Open';
+      } else {
+        dot.className = 'status-dot closed';
+        status.textContent = 'Market Closed';
+      }
+
+      if (data.lastUpdated) {
+        const d = new Date(data.lastUpdated);
+        updated.textContent = 'Updated: ' + d.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+      }
+
+      if (!data.predictions || data.predictions.length === 0) {
+        document.getElementById('content').innerHTML = '<div class="error-msg">No data available. Market may be closed.</div>';
+        return;
+      }
+
+      let html = '<div class="grid">';
+      for (const stock of data.predictions) {
+        const badgeClass = stock.prediction.toLowerCase().replace(' ', '-');
+        const changeClass = stock.change >= 0 ? 'up' : 'down';
+        const changeSign = stock.change >= 0 ? '+' : '';
+
+        html += `
+          <div class="card">
+            <div class="card-header">
+              <div class="stock-info">
+                <h3>${stock.name}</h3>
+                <span class="symbol">${stock.symbol}</span>
+              </div>
+              <span class="badge ${badgeClass}">${stock.prediction}</span>
+            </div>
+            <div class="price-row">
+              <span class="price">₹${stock.price ? stock.price.toFixed(2) : 'N/A'}</span>
+              <span class="change ${changeClass}">${changeSign}${stock.change ? stock.change.toFixed(2) : '0'} (${changeSign}${stock.changePercent ? stock.changePercent.toFixed(2) : '0'}%)</span>
+            </div>
+            <div class="confidence">Confidence: ${stock.confidence} | Score: ${stock.score.toFixed(1)}/4</div>
+            <div class="indicators">
+              ${stock.indicators.map(ind => `
+                <div class="indicator-row">
+                  <span class="indicator-name">${ind.name}: ${ind.value}</span>
+                  <span class="indicator-signal ${ind.direction}">${ind.signal}</span>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }
+      html += '</div>';
+      document.getElementById('content').innerHTML = html;
+    }
+
+    fetchPredictions();
+    setInterval(fetchPredictions, 5 * 60 * 1000);
+  </script>
+</body>
+</html>
